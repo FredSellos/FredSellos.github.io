@@ -26,6 +26,34 @@
     window.gtag("config",id,{allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+location.pathname,page_referrer:ref});
     var s=document.createElement("script");
     s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id="+id;document.head.appendChild(s);
+    trackProfessionalEvents();
+  }
+  function trackProfessionalEvents(){
+    function emit(name,params){
+      if(!active || read()!=="granted" || window["ga-disable-"+id])return;
+      window.gtag("event",name,params);
+    }
+    var page=location.pathname;
+    var lang=en?"en":"pt-BR";
+    if(/^\/(?:artigos|en\/insights)\/(?!index\.html$)[a-z0-9-]+\.html$/.test(page)){
+      emit("article_view",{content_language:lang,article_slug:page.split("/").pop().replace(/\.html$/,"")});
+    }
+    function onLink(e){
+      if(e.defaultPrevented || (e.type==="auxclick" && e.button!==1))return;
+      var target=e.target;
+      var a=target && target.closest ? target.closest("a[href]") : null;
+      if(!a)return;
+      var u;try{u=new URL(a.href,location.href);}catch(err){return;}
+      if(u.origin===location.origin && /^\/documents\/cv-(pt|en)\.pdf$/i.test(u.pathname)){
+        emit("cv_download",{content_language:lang,cv_language:/cv-en\.pdf$/i.test(u.pathname)?"en":"pt-BR"});
+      }else if(u.protocol==="https:" && /^(?:www\.)?linkedin\.com$/i.test(u.hostname) && /^\/in\/fredericomattoso\/?$/i.test(u.pathname)){
+        emit("linkedin_click",{content_language:lang,contact_placement:a.closest("#contact")?"contact_section":"other"});
+      }else if(u.protocol==="mailto:" || u.protocol==="tel:" || (u.protocol==="https:" && /^(?:wa\.me|api\.whatsapp\.com)$/i.test(u.hostname))){
+        emit("contact_click",{content_language:lang,contact_channel:u.protocol==="mailto:"?"email":u.protocol==="tel:"?"phone":"whatsapp"});
+      }
+    }
+    document.addEventListener("click",onLink);
+    document.addEventListener("auxclick",onLink);
   }
   function clearCookies(){
     document.cookie.split(";").forEach(function(c){
